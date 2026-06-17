@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>飞机棋小游戏</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background:
+        radial-gradient(circle at top left, #dff6ff 0%, #b9e6ff 35%, #8fd3ff 70%, #74c6ff 100%);
+      min-height: 100vh;
+      color: #1f2937;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .board-panel {
+      background: rgba(255,255,255,0.25);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 28px;
+      padding: 18px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.12);
+    }
+
+    .side-panel {
+      width: 360px;
+      background: rgba(255,255,255,0.35);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 28px;
+      padding: 22px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.12);
+    }
+
+    .title {
+      font-size: 28px;
+      font-weight: 800;
+      margin-bottom: 10px;
+      color: #0f172a;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #475569;
+      margin-bottom: 18px;
+      line-height: 1.6;
+    }
+
+    .board {
+      position: relative;
+      width: 800px;
+      height: 800px;
+      border-radius: 36px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0.35));
+      overflow: hidden;
+      box-shadow: inset 0 4px 30px rgba(255,255,255,0.4);
+    }
+
+    .board::before {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      border-radius: 28px;
+      border: 2px dashed rgba(255,255,255,0.55);
+      pointer-events: none;
+    }
+
+    .cloud {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.25);
+      filter: blur(1px);
+    }
+
+    .track-cell {
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.95);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: rgba(0,0,0,0.45);
+      user-select: none;
+    }
+
+    .track-start {
+      border: 4px solid #111827;
+      box-shadow: 0 0 0 4px rgba(255,255,255,0.65), 0 8px 18px rgba(0,0,0,0.12);
+    }
+
+    .home-area {
+      position: absolute;
+      width: 170px;
+      height: 170px;
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: inset 0 8px 20px rgba(255,255,255,0.4);
+      border: 2px solid rgba(255,255,255,0.9);
+    }
+
+    .home-label {
+      font-size: 14px;
+      font-weight: 800;
+      color: rgba(0,0,0,0.7);
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .home-grid {
+      position: relative;
+      width: 100%;
+      height: calc(100% - 25px);
+      border-radius: 16px;
+      background: rgba(255,255,255,0.22);
+    }
+
+    .home-slot {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255,255,255,0.9);
+      background: rgba(255,255,255,0.3);
+    }
+
+    .center-zone {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ffffff, #eff6ff);
+      border: 4px solid rgba(255,255,255,0.98);
+      box-shadow: 0 12px 28px rgba(0,0,0,0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+    }
+
+    .center-zone h2 {
+      margin: 0;
+      font-size: 28px;
+      color: #0f172a;
+    }
+
+    .center-zone p {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: #475569;
+      line-height: 1.5;
+    }
+
+    .finish-badge {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255,255,255,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: rgba(0,0,0,0.55);
+      background: rgba(255,255,255,0.32);
+    }
+
+    .token {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 3px solid white;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.18);
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      z-index: 5;
+    }
+
+    .token:hover {
+      transform: scale(1.08);
+    }
+
+    .token.movable {
+      box-shadow: 0 0 0 4px rgba(255,255,255,0.88), 0 0 0 8px rgba(16,185,129,0.28), 0 12px 20px rgba(0,0,0,0.18);
+      animation: pulse 1s infinite;
+    }
+
+    .token.finished {
+      cursor: default;
+      opacity: 0.95;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+      100% { transform: scale(1); }
+    }
+
+    .section {
+      margin-bottom: 18px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.45);
+      border: 1px solid rgba(255,255,255,0.5);
+    }
+
+    .section h3 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      color: #0f172a;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    select, button {
+      border: none;
+      outline: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    select {
+      background: white;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+    }
+
+    button {
+      background: linear-gradient(180deg, #2563eb, #1d4ed8);
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(37,99,235,0.28);
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      background: linear-gradient(180deg, #10b981, #059669);
+      box-shadow: 0 10px 20px rgba(16,185,129,0.28);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .turn-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.6);
+    }
+
+    .turn-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .color-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid white;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+    }
+
+    .turn-text {
+      font-weight: 800;
+      font-size: 16px;
+      color: #111827;
+    }
+
+    .dice-box {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .dice {
+      width: 88px;
+      height: 88px;
+      border-radius: 22px;
+      background: white;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+
+    .status-text {
+      flex: 1;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #334155;
+    }
+
+    .player-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .player-card {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .player-card strong {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .log-box {
+      height: 210px;
+      overflow-y: auto;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.6);
+      font-size: 13px;
+      line-height: 1.6;
+      color: #334155;
+    }
+
+    .log-line {
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(15,23,42,0.08);
+    }
+
+    .rules {
+      font-size: 13px;
+      color: #334155;
+      line-height: 1.7;
+      padding-left: 18px;
+      margin: 0;
+    }
+
+    .small-tip {
+      margin-top: 10px;
+      color: #64748b;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1280px) {
+      .board {
+        width: 680px;
+        height: 680px;
+      }
+    }
+
+    @media (max-width: 1100px) {
+      .app {
+        flex-direction: column;
+        align-items: center;
+      }
+      .side-panel {
+        width: 100%;
+        max-width: 760px;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .board {
+        width: 92vw;
+        height: 92vw;
+        max-width: 680px;
+        max-height: 680px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="board-panel">
+      <div class="title">✈️ 飞机棋小游戏</div>
+      <div class="subtitle">
+        浏览器本地同屏版 · 支持 2–4 人 · 掷到 6 才能出发 · 可吃子 · 先把 4 架飞机送到终点者获胜
+      </div>
+      <div class="board" id="board">
+        <div class="cloud" style="width:110px;height:55px;left:70px;top:75px;"></div>
+        <div class="cloud" style="width:140px;height:65px;right:90px;top:55px;"></div>
+        <div class="cloud" style="width:130px;height:60px;left:110px;bottom:90px;"></div>
+        <div class="cloud" style="width:120px;height:52px;right:110px;bottom:75px;"></div>
+
+        <div class="home-area" id="home-red" style="left: 32px; top: 32px; background: linear-gradient(180deg,#ffd7d7,#ffb6b6);">
+          <div class="home-label">红色机场</div>
+          <div class="home-grid"></div>
+        </div>
+
+        <div class="home-area" id="home-blue" style="right: 32px; top: 32px; background: linear-gradient(180deg,#d7e9ff,#b6d7ff);">
+          <div class="home-label">蓝色机场</div>
+          <div class="home-grid"></div>
+        </div>
+
+        <div class="home-area" id="home-yellow" style="right: 32px; bottom: 32px; background: linear-gradient(180deg,#fff4c8,#ffe48b);">
+          <div class="home-label">黄色机场</div>
+          <div class="home-grid"></div>
+        </div>
+
+        <div class="home-area" id="home-green" style="left: 32px; bottom: 32px; background: linear-gradient(180deg,#daf8d7,#b7efb0);">
+          <div class="home-label">绿色机场</div>
+          <div class="home-grid"></div>
+        </div>
+
+        <div class="center-zone">
+          <h2>终点</h2>
+          <p>把你的飞机安全绕场一圈<br>率先全部抵达中心即获胜</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-panel">
+      <div class="section">
+        <h3>游戏设置</h3>
+        <div class="controls-row">
+          <label for="playerCount"><strong>玩家人数：</strong></label>
+          <select id="playerCount">
+            <option value="2">2 人</option>
+            <option value="3">3 人</option>
+            <option value="4" selected>4 人</option>
+          </select>
+        </div>
+        <div class="controls-row">
+          <button class="secondary" id="startBtn">开始 / 重新开始</button>
+        </div>
+        <div class="small-tip">
+          说明：这是第一版漂亮 UI + 可运行逻辑。适合先交作业、做原型、做展示。
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>当前回合</h3>
+        <div class="turn-box">
+          <div class="turn-left">
+            <div class="color-dot" id="turnDot"></div>
+            <div class="turn-text" id="turnText">点击开始游戏</div>
+          </div>
+          <button id="rollBtn">掷骰子</button>
+        </div>
+
+        <div class="dice-box">
+          <div class="dice" id="diceDisplay">-</div>
+          <div class="status-text" id="statusText">
+            请选择玩家人数后，点击“开始 / 重新开始”。
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>玩家状态</h3>
+        <div class="player-list" id="playerList"></div>
+      </div>
+
+      <div class="section">
+        <h3>操作记录</h3>
+        <div class="log-box" id="logBox"></div>
+      </div>
+
+      <div class="section">
+        <h3>简化规则</h3>
+        <ol class="rules">
+          <li>掷到 <strong>6</strong> 才能从机场出发。</li>
+          <li>飞机出发后，沿环形跑道前进。</li>
+          <li>若停在对手同一格，对手会被“撞回机场”。</li>
+          <li>每架飞机需要刚好走完一圈才能进入终点。</li>
+          <li>掷到 <strong>6</strong> 可以再玩一次。</li>
+          <li>先让 4 架飞机全部到终点的玩家获胜。</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const board = document.getElementById("board");
+    const startBtn = document.getElementById("startBtn");
+    const rollBtn = document.getElementById("rollBtn");
+    const playerCountSelect = document.getElementById("playerCount");
+    const turnText = document.getElementById("turnText");
+    const turnDot = document.getElementById("turnDot");
+    const diceDisplay = document.getElementById("diceDisplay");
+    const statusText = document.getElementById("statusText");
+    const playerList = document.getElementById("playerList");
+    const logBox = document.getElementById("logBox");
+
+    const TRACK_LENGTH = 24;
+    const TOKENS_PER_PLAYER = 4;
+    const BOARD_SIZE = 760;
+    const CENTER = 380;
+    const RADIUS = 260;
+
+    const playerDefs = [
+      { id: "red",    name: "红色", color: "#ef4444", startIndex: 0  },
+      { id: "blue",   name: "蓝色", color: "#3b82f6", startIndex: 6  },
+      { id: "yellow", name: "黄色", color: "#f59e0b", startIndex: 12 },
+      { id: "green",  name: "绿色", color: "#22c55e", startIndex: 18 }
+    ];
+
+    const homePositions = {
+      red: [
+        { x: 90,  y: 90  }, { x: 145, y: 90  },
+        { x: 90,  y: 145 }, { x: 145, y: 145 }
+      ],
+      blue: [
+        { x: 570, y: 90  }, { x: 625, y: 90  },
+        { x: 570, y: 145 }, { x: 625, y: 145 }
+      ],
+      yellow: [
+        { x: 570, y: 570 }, { x: 625, y: 570 },
+        { x: 570, y: 625 }, { x: 625, y: 625 }
+      ],
+      green: [
+        { x: 90,  y: 570 }, { x: 145, y: 570 },
+        { x: 90,  y: 625 }, { x: 145, y: 625 }
+      ]
+    };
+
+    const finishPositions = {
+      red: [
+        { x: 305, y: 305 }, { x: 340, y: 305 },
+        { x: 305, y: 340 }, { x: 340, y: 340 }
+      ],
+      blue: [
+        { x: 420, y: 305 }, { x: 455, y: 305 },
+        { x: 420, y: 340 }, { x: 455, y: 340 }
+      ],
+      yellow: [
+        { x: 420, y: 420 }, { x: 455, y: 420 },
+        { x: 420, y: 455 }, { x: 455, y: 455 }
+      ],
+      green: [
+        { x: 305, y: 420 }, { x: 340, y: 420 },
+        { x: 305, y: 455 }, { x: 340, y: 455 }
+      ]
+    };
+
+    let trackPositions = [];
+    let tokens = [];
+    let activePlayers = [];
+    let currentPlayerIndex = 0;
+    let currentDice = null;
+    let waitingForMove = false;
+    let gameOver = false;
+
+    function createTrack() {
+      trackPositions = [];
+      const oldCells = board.querySelectorAll(".track-cell, .finish-badge");
+      oldCells.forEach(el => el.remove());
+
+      for (let i = 0; i < TRACK_LENGTH; i++) {
+        const angleDeg = -90 + i * (360 / TRACK_LENGTH);
+        const angle = angleDeg * Math.PI / 180;
+        const x = CENTER + Math.cos(angle) * RADIUS;
+        const y = CENTER + Math.sin(angle) * RADIUS;
+
+        trackPositions.push({ x, y });
+
+        const cell = document.createElement("div");
+        cell.className = "track-cell";
+        cell.style.left = `${x - 29}px`;
+        cell.style.top = `${y - 29}px`;
+        cell.innerHTML = `<span>${i + 1}</span>`;
+cell.dataset.index = i;
+cell.onclick = function () {
+  let old = cell.innerText;
+
+  let input = prompt("输入格子文字：", old);
+
+  if (input !== null) {
+    cell.innerText = input;
+  }
+};
+let cellTextMap = {};
+cell.onclick = function () {
+  let i = cell.dataset.index;
+
+  let input = prompt("输入格子文字：", cellTextMap[i] || i);
+
+  if (input !== null) {
+    cellTextMap[i] = input;
+    cell.innerText = input;
+  }
+};
+cell.innerText = cellTextMap[i] || i + 1;
+
+        if (i < 6) cell.style.background = "rgba(255, 180, 180, 0.95)";
+        else if (i < 12) cell.style.background = "rgba(181, 213, 255, 0.95)";
+        else if (i < 18) cell.style.background = "rgba(255, 233, 162, 0.95)";
+        else cell.style.background = "rgba(189, 245, 183, 0.95)";
+
+        const startIndexes = [0, 6, 12, 18];
+        if (startIndexes.includes(i)) {
+          cell.classList.add("track-start");
+        }
+
+        board.appendChild(cell);
+      }
+
+      const finishBadges = [
+        { x: 322, y: 265, label: "红终" },
+        { x: 438, y: 265, label: "蓝终" },
+        { x: 438, y: 495, label: "黄终" },
+        { x: 322, y: 495, label: "绿终" }
+      ];
+
+      finishBadges.forEach(item => {
+        const badge = document.createElement("div");
+        badge.className = "finish-badge";
+        badge.style.left = `${item.x}px`;
+        badge.style.top = `${item.y}px`;
+        badge.textContent = item.label;
+        board.appendChild(badge);
+      });
+    }
+
+    function createHomeSlots() {
+      const areaIds = ["red", "blue", "yellow", "green"];
+      areaIds.forEach(color => {
+        const grid = document.querySelector(`#home-${color} .home-grid`);
+        grid.innerHTML = "";
+        const positions = [
+          { left: 18, top: 16 }, { left: 90, top: 16 },
+          { left: 18, top: 88 }, { left: 90, top: 88 }
+        ];
+        positions.forEach(pos => {
+          const slot = document.createElement("div");
+          slot.className = "home-slot";
+          slot.style.left = `${pos.left}px`;
+          slot.style.top = `${pos.top}px`;
+          grid.appendChild(slot);
+        });
+      });
+    }
+
+    function initGame() {
+      const count = Number(playerCountSelect.value);
+      activePlayers = playerDefs.slice(0, count);
+      tokens = [];
+      currentPlayerIndex = 0;
+      currentDice = null;
+      waitingForMove = false;
+      gameOver = false;
+      diceDisplay.textContent = "-";
+      logBox.innerHTML = "";
+
+      activePlayers.forEach(player => {
+        for (let i = 0; i < TOKENS_PER_PLAYER; i++) {
+          tokens.push({
+            id: `${player.id}-${i}`,
+            playerId: player.id,
+            playerName: player.name,
+            color: player.color,
+            startIndex: player.startIndex,
+            homeIndex: i,
+            state: "home",   // home | active | finished
+            steps: 0,
+            position: null
+          });
+        }
+      });
+
+      log(`🎮 游戏开始：${count} 人飞机棋`);
+      log(`👉 轮到 ${activePlayers[0].name} 玩家`);
+      statusText.textContent = "点击“掷骰子”开始。若有可移动飞机，请点击闪烁的飞机。";
+      render();
+    }
+
+    function render() {
+      document.querySelectorAll(".token").forEach(el => el.remove());
+
+      const movableTokenIds = getMovableTokenIds();
+
+      const cellOccupancy = {};
+      tokens.forEach(token => {
+        if (token.state === "active") {
+          const idx = token.position;
+          if (!cellOccupancy[idx]) cellOccupancy[idx] = [];
+          cellOccupancy[idx].push(token);
+        }
+      });
+
+      const homeOccupancy = {};
+      const finishOccupancy = {};
+
+      tokens.forEach(token => {
+        if (token.state === "home") {
+          if (!homeOccupancy[token.playerId]) homeOccupancy[token.playerId] = [];
+          homeOccupancy[token.playerId].push(token);
+        }
+        if (token.state === "finished") {
+          if (!finishOccupancy[token.playerId]) finishOccupancy[token.playerId] = [];
+          finishOccupancy[token.playerId].push(token);
+        }
+      });
+
+      tokens.forEach(token => {
+        const el = document.createElement("div");
+        el.className = "token";
+        el.style.background = token.color;
+        el.title = `${token.playerName} 飞机`;
+
+        if (movableTokenIds.includes(token.id) && !gameOver && waitingForMove) {
+          el.classList.add("movable");
+        }
+        if (token.state === "finished") {
+          el.classList.add("finished");
+        }
+
+        const pos = getTokenRenderPosition(token, cellOccupancy, homeOccupancy, finishOccupancy);
+        el.style.left = `${pos.x - 15}px`;
+        el.style.top = `${pos.y - 15}px`;
+
+        el.addEventListener("click", () => handleTokenClick(token.id));
+        board.appendChild(el);
+      });
+
+      updateTurnInfo();
+      updatePlayerList();
+      rollBtn.disabled = waitingForMove || gameOver || activePlayers.length === 0;
+    }
+
+    function getTokenRenderPosition(token, cellOccupancy, homeOccupancy, finishOccupancy) {
+      if (token.state === "home") {
+        const pos = homePositions[token.playerId][token.homeIndex];
+        return { x: pos.x, y: pos.y };
+      }
+
+      if (token.state === "finished") {
+        const finishedTokens = finishOccupancy[token.playerId] || [];
+        const index = finishedTokens.findIndex(t => t.id === token.id);
+        const pos = finishPositions[token.playerId][index];
+        return { x: pos.x, y: pos.y };
+      }
+
+      const sameCellTokens = cellOccupancy[token.position] || [];
+      const indexInCell = sameCellTokens.findIndex(t => t.id === token.id);
+      const base = trackPositions[token.position];
+      const offsets = [
+        { x: -10, y: -10 },
+        { x: 10, y: -10 },
+        { x: -10, y: 10 },
+        { x: 10, y: 10 }
+      ];
+      const offset = offsets[indexInCell] || { x: 0, y: 0 };
+      return { x: base.x + offset.x, y: base.y + offset.y };
+    }
+
+    function updateTurnInfo() {
+      if (activePlayers.length === 0) {
+        turnText.textContent = "未开始";
+        turnDot.style.background = "#cbd5e1";
+        return;
+      }
+
+      const player = activePlayers[currentPlayerIndex];
+      turnText.textContent = `${player.name} 玩家`;
+      turnDot.style.background = player.color;
+    }
+
+    function updatePlayerList() {
+      playerList.innerHTML = "";
+      activePlayers.forEach(player => {
+        const playerTokens = tokens.filter(t => t.playerId === player.id);
+        const atHome = playerTokens.filter(t => t.state === "home").length;
+        const active = playerTokens.filter(t => t.state === "active").length;
+        const finished = playerTokens.filter(t => t.state === "finished").length;
+
+        const card = document.createElement("div");
+        card.className = "player-card";
+        card.innerHTML = `
+          <strong>
+            <span class="color-dot" style="background:${player.color}"></span>
+            ${player.name}
+          </strong>
+          <span>机场 ${atHome} ｜ 在场 ${active} ｜ 终点 ${finished}</span>
+        `;
+        playerList.appendChild(card);
+      });
+    }
+
+    function getCurrentPlayer() {
+      return activePlayers[currentPlayerIndex];
+    }
+
+    function rollDice() {
+      if (gameOver) return;
+      if (waitingForMove) return;
+
+      currentDice = Math.floor(Math.random() * 6) + 1;
+      diceDisplay.textContent = currentDice;
+
+      const player = getCurrentPlayer();
+      const movable = getMovableTokens(player.id, currentDice);
+
+      if (movable.length === 0) {
+        statusText.textContent = `${player.name} 掷出了 ${currentDice}，但没有可移动的飞机。`;
+        log(`🎲 ${player.name} 掷出 ${currentDice}，无可移动飞机`);
+        waitingForMove = false;
+
+        if (currentDice === 6) {
+          log(`✨ ${player.name} 因掷到 6，继续回合`);
+          statusText.textContent += " 掷到 6，可继续掷骰。";
+        } else {
+          nextTurn();
+        }
+      } else {
+        waitingForMove = true;
+        statusText.textContent = `${player.name} 掷出了 ${currentDice}，请点击闪烁的飞机移动。`;
+        log(`🎲 ${player.name} 掷出 ${currentDice}`);
+      }
+
+      render();
+    }
+
+    function getMovableTokens(playerId, dice) {
+      return tokens.filter(token => {
+        if (token.playerId !== playerId) return false;
+        if (token.state === "finished") return false;
+        if (token.state === "home") return dice === 6;
+        if (token.state === "active") return token.steps + dice <= TRACK_LENGTH;
+        return false;
+      });
+    }
+
+    function getMovableTokenIds() {
+      if (!waitingForMove || currentDice == null || gameOver) return [];
+      const player = getCurrentPlayer();
+      return getMovableTokens(player.id, currentDice).map(t => t.id);
+    }
+
+    function handleTokenClick(tokenId) {
+      if (!waitingForMove || gameOver) return;
+
+      const player = getCurrentPlayer();
+      const token = tokens.find(t => t.id === tokenId);
+      if (!token || token.playerId !== player.id) return;
+
+      const movableIds = getMovableTokenIds();
+      if (!movableIds.includes(tokenId)) return;
+
+      moveToken(token);
+    }
+
+    function moveToken(token) {
+      const player = getCurrentPlayer();
+
+      if (token.state === "home") {
+        token.state = "active";
+        token.steps = 0;
+        token.position = token.startIndex;
+        log(`✈️ ${player.name} 的一架飞机从机场起飞`);
+      } else if (token.state === "active") {
+        token.steps += currentDice;
+
+        if (token.steps === TRACK_LENGTH) {
+          token.state = "finished";
+          token.position = null;
+          log(`🏁 ${player.name} 的一架飞机成功抵达终点`);
+        } else {
+          token.position = (token.startIndex + token.steps) % TRACK_LENGTH;
+          log(`➡️ ${player.name} 的飞机前进 ${currentDice} 步`);
+        }
+      }
+
+      if (token.state === "active") {
+        handleCapture(token);
+      }
+
+      waitingForMove = false;
+      render();
+
+      if (checkWin(player.id)) {
+        gameOver = true;
+        statusText.textContent = `🎉 ${player.name} 获胜！`;
+        log(`🎉 ${player.name} 已将全部飞机送达终点，获得胜利！`);
+        render();
+        return;
+      }
+
+      if (currentDice === 6) {
+        statusText.textContent = `${player.name} 掷到 6，可以再次掷骰。`;
+        log(`✨ ${player.name} 掷到 6，再来一次`);
+      } else {
+        nextTurn();
+      }
+    }
+
+    function handleCapture(movedToken) {
+      tokens.forEach(token => {
+        if (token.id === movedToken.id) return;
+        if (token.playerId === movedToken.playerId) return;
+        if (token.state !== "active") return;
+
+        if (token.position === movedToken.position) {
+          token.state = "home";
+          token.steps = 0;
+          token.position = null;
+          log(`💥 ${movedToken.playerName} 撞回了 ${token.playerName} 的一架飞机！`);
+        }
+      });
+    }
+
+    function nextTurn() {
+      currentDice = null;
+      diceDisplay.textContent = "-";
+      currentPlayerIndex = (currentPlayerIndex + 1) % activePlayers.length;
+      const player = getCurrentPlayer();
+      statusText.textContent = `轮到 ${player.name} 玩家，请掷骰子。`;
+      log(`👉 轮到 ${player.name} 玩家`);
+      render();
+    }
+
+    function checkWin(playerId) {
+      const playerTokens = tokens.filter(t => t.playerId === playerId);
+      return playerTokens.every(t => t.state === "finished");
+    }
+
+    function log(message) {
+      const line = document.createElement("div");
+      line.className = "log-line";
+      line.textContent = message;
+      logBox.prepend(line);
+    }
+
+    startBtn.addEventListener("click", initGame);
+    rollBtn.addEventListener("click", rollDice);
+
+    createTrack();
+    createHomeSlots();
+    render();
+  </script>
+</body>
+</html>
